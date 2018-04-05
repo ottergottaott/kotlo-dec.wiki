@@ -1,7 +1,5 @@
-### Во что преобразовываются конструкции вида `b?.length?:-1`
-
-Посмотрим на вот такую функцию функцию:
-
+### Немного про if not null
+#### Во что преобразовываются конструкции вида `b?.length?:-1`
 ```kotlin
 fun ifNull2(b: String?): Int {
     return b?.length ?: -1
@@ -9,32 +7,40 @@ fun ifNull2(b: String?): Int {
 ```
 
 ```jasmin
-.class public Greeter
-.super java/lang/Object
-
-; default constructor
-.method public <init>()V
-   aload_0 ; push this
-   invokespecial java/lang/Object/<init>()V ; call super
-   return
-.end method
-
-.method public static main([Ljava/lang/String;)V
-
-   ; allocate stack big enough to hold 2 items
-   .limit stack 2
-   
-   ; push java.lang.System.out (type PrintStream)
-   getstatic java/lang/System/out Ljava/io/PrintStream;
-   
-   ; push string to be printed
-   ldc "Hello World"
-   
-   ; invoke println
-   invokevirtual java/io/PrintStream/println(Ljava/lang/String;)V
-   
-   ; terminate main
-   return
-
-.end method
+0: aload_0
+1: dup
+2: ifnull        11
+5: invokevirtual # Method java/lang/String.length:()I
+8: goto          13
+11: pop
+12: iconst_m1
+13: ireturn
 ```
+
+#### Во что преобразовывается обычный `if (b != null)`
+```kotlin
+
+fun ifNull3(b: String?): Int {
+    return if (b != null) {
+        b.length
+    } else {
+        -1
+    }
+}
+```  
+```jasmin
+0: aload_0
+1: ifnull        11
+4: aload_0
+5: invokevirtual # Method java/lang/String.length:()I
+8: goto          12
+11: iconst_m1
+12: ireturn
+```
+
+Код, очевидно, делает одно и тоже, но в первом случае появляется `dup` и `pop`, что в общем-то логично: 
+- `dup` дублирует top стека
+- над первым значением мы выполним `ifnull`
+- у второго либо `invokevirtual`, либо просто выкинем его с помощью `pop`
+
+
