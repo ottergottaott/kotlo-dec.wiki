@@ -1,26 +1,8 @@
 ### Немного про if not null
-#### Во что преобразовываются конструкции вида `b?.length?:-1`
-```kotlin
-fun ifNull2(b: String?): Int {
-    return b?.length ?: -1
-}
-```
-
-```jasmin
-0: aload_0
-1: dup
-2: ifnull        11
-5: invokevirtual # Method java/lang/String.length:()I
-8: goto          13
-11: pop
-12: iconst_m1
-13: ireturn
-```
-
 #### Во что преобразовывается обычный `if (b != null)`
 ```kotlin
 
-fun ifNull3(b: String?): Int {
+fun ifNull2(b: String?): Int {
     return if (b != null) {
         b.length
     } else {
@@ -38,9 +20,74 @@ fun ifNull3(b: String?): Int {
 12: ireturn
 ```
 
-Код, очевидно, делает одно и тоже, но в первом случае появляется `dup` и `pop`, что в общем-то логично: 
+#### Во что преобразовываются конструкции вида `b?.length?:-1`
+```kotlin
+fun ifNull1(b: String?): Int {
+    return b?.length ?: -1
+}
+```
+
+```jasmin
+0: aload_0
+1: dup
+2: ifnull        11
+5: invokevirtual # Method java/lang/String.length:()I
+8: goto          13
+11: pop
+12: iconst_m1
+13: ireturn
+```
+
+Код, очевидно, делает одно и тоже, но во втором случае появляется `dup` и `pop`, что в общем-то логично: 
 - `dup` дублирует top стека
 - над первым значением мы выполним `ifnull`
 - у второго либо `invokevirtual`, либо просто выкинем его с помощью `pop`
+
+Обычная проверка в `if` не знает будут ли использованы объекты, которые участвовали в условии, внутри блока, поэтому предполагается, что `if ` не будет никогда использовать `dup`, это делается только при null-safety call.
+
+#### Control flow graph `b?.length?:-1`
+![Control flow graph для `b?.length?:-1`](pics/null_saety1_fix.png)
+
+#### Теперь посмотрим на код вида `b?.<method_returning_String?>()?.length ?: 10`
+Простенький класс для проверки
+```kotlin
+class Twice {
+    fun test(): String? {
+        return null
+    }
+}
+```
+
+```kotlin
+fun ifNull3(twice: Twice?) {
+    val res  = twice?.test()?.length ?: 10
+    print(res)
+}
+```
+
+```jasmin
+0: aload_0
+1: dup
+2: ifnull        18
+
+
+5: invokevirtual #15                 // Method samples/Twice.test:()Ljava/lang/String;
+8: dup
+9: ifnull        18
+12: invokevirtual #21                 // Method java/lang/String.length:()I
+15: goto          21
+
+
+18: pop
+19: bipush        10
+21: istore_1
+22: getstatic     #27                 // Field java/lang/System.out:Ljava/io/PrintStream;
+25: iload_1
+26: invokevirtual #33                 // Method java/io/PrintStream.print:(I)V
+29: return
+```
+
+#### Control flow graph `b?.<method_returning_String?>()?.length ?: 10`
+![Control flow graph `b?.<method_returning_String?>()?.length ?: 10`](pics/complicated_null_safety.png)
 
 
