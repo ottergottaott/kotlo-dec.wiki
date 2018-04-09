@@ -1,4 +1,4 @@
-### Немного про if not null
+### Немного про null safety calls
 #### Во что преобразовывается обычный `if (b != null)`
 ```kotlin
 
