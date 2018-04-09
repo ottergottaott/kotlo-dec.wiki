@@ -79,3 +79,49 @@ fun ifBody(x: Int): Int {
 -  начинается обязательно с `jump instruction` 
 - `jump instruction` показывает на начало `else` или на конец всего `if`, т.е. границы тела `if` — от `jump instruiction` до `label`, на который он указывает
 - если `else` есть, то внутри тела `if` обязательно есть `goto` с меткой, указывающей на конец блока `else`
+
+Окей, если с этим понятно, то как собирать `if condition`?
+
+#### Посмотрим во что преобразовывается следующий код:
+```kotlin
+fun ifComplicatedCondition(x: Int, y: Int): Int {
+    var res = 0
+
+    if (x > 0 && y > 0) {
+        res = x * y
+    } else {
+        res = x + y
+    }
+
+    print(res)
+    return res
+}
+```
+
+```jasmine
+0: iconst_0
+1: istore_2
+2: iload_0
+3: ifle          17
+6: iload_1
+7: ifle          17
+10: iload_0
+11: iload_1
+12: imul
+13: istore_2
+14: goto          21
+17: iload_0
+18: iload_1
+19: iadd
+20: istore_2
+21: getstatic     #12  // Field java/lang/System.out:Ljava/io/PrintStream;
+24: iload_2
+25: invokevirtual #18  // Method java/io/PrintStream.print:(I)V
+28: iload_2
+29: ireturn
+```
+Посмотрим теперь на control flow graph такого кода:
+
+![if control flow graph](pics/ifs/ifcomplicatedcondition.png) 
+
+Тут похоже, что условие просто инвертируется и переход опять идет на `else` (нужно будет посмотреть побольше примеров).
