@@ -94,4 +94,93 @@ fun choice3(x: Int): Int {
 Важно, что внутри `when(x)` не может быть условий вида `< 10`, поэтому, если видим в байткоде `< 10`, то стоит поискать парное условие, потому что это соптимизированный `in range`
 
 ! Для `when {}` все аналогично, но там уже так нельзя, конечно, поэтому стоит подумать над этим побольше.
-    
+
+
+### Control flow graph
+Исходник: 
+
+```kotlin
+fun whereX(x: Int): Int {
+    var y: Int = 0
+
+    when (x) {
+        in 1..10 -> {
+            y = x * 10
+        }
+        in 11..20 -> {
+            y = x * 20
+        }
+        else -> {
+            y = x * 30
+        }
+    }
+
+    println(y + x)
+    return y
+}
+```
+Байт код
+
+```jasmine
+0: iconst_0
+1: istore_1
+
+2: iload_0
+3: istore_2
+
+4: bipush        10
+6: iconst_1
+7: iload_2
+8: istore_3
+9: iload_3
+10: if_icmple     17
+
+13: pop
+14: goto          29
+
+17: iload_3
+18: if_icmplt     29
+
+21: iload_0
+22: bipush        10
+24: imul
+25: istore_1
+26: goto          60
+
+29: bipush        20
+31: bipush        11
+33: iload_2
+34: istore_3
+35: iload_3
+36: if_icmple     43
+
+39: pop
+40: goto          55
+
+43: iload_3
+44: if_icmplt     55
+47: iload_0
+48: bipush        20
+50: imul
+51: istore_1
+52: goto          60
+
+55: iload_0
+56: bipush        30
+58: imul
+59: istore_1
+
+60: iload_1
+61: iload_0
+62: iadd
+63: istore_2
+64: getstatic     #12                 // Field java/lang/System.out:Ljava/io/PrintStream;
+67: iload_2
+68: invokevirtual #18                 // Method java/io/PrintStream.println:(I)V
+71: iload_1
+72: ireturn
+```
+
+Рисуночек
+
+![Control flow graph](pics/when.png)
